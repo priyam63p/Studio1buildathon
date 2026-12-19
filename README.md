@@ -15,7 +15,8 @@ A responsive browser-based healthcare continuity demo for Studio1 Buildathon 202
 - Search visit history by hospital, reason, diagnosis, allergy, medicine or test.
 - A private visit-preparation checklist helps patients organize questions and records; its progress stays in the current browser session.
 - Print a patient-held care passport with a clear verification notice; no public sharing link is created.
-- Record and update follow-up dates and instructions provided by the care team, then mark reminders complete.
+- Record and update follow-up dates and instructions provided by the care team, then mark reminders complete. Optional browser notifications flag due or overdue follow-ups while the dashboard is open; notification text does not include health details.
+- Automatically check recorded visits for illustrative allergy conflicts and recently repeated tests, with the checks visible on the dashboard.
 - Download the signed-in patient's visit history as a local JSON file for portability; the file contains sensitive health information and should be stored securely.
 - Delete individual visit records or delete the account and its Geniffy space.
 - English/Bengali interface toggle.

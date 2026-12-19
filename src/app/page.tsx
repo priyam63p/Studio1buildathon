@@ -95,8 +95,8 @@ export default function Home() {
   useEffect(()=>{
     setReminderPermission(typeof window!=="undefined"&&"Notification" in window?Notification.permission:"unsupported");
   },[]);
-  function notifyFollowUps(records:Visit[]) {
-    if(reminderPermission!=="granted"||!("Notification" in window)) return;
+  function notifyFollowUps(records:Visit[],permission:NotificationPermission|"unsupported"=reminderPermission) {
+    if(permission!=="granted"||!("Notification" in window)) return;
     const today=new Date();
     today.setMinutes(today.getMinutes()-today.getTimezoneOffset());
     const todayKey=today.toISOString().slice(0,10);
@@ -104,18 +104,14 @@ export default function Home() {
     if(!due.length) return;
     const storageKey="carebridge-notified-followups";
     const notified=new Set<string>(JSON.parse(localStorage.getItem(storageKey)||"[]"));
-    let updated=false;
-    for(const visit of due) {
-      const key=`${visit._id}:${visit.followUpDate?.slice(0,10)}`;
-      if(notified.has(key)) continue;
-      new Notification("CareBridge follow-up reminder",{
-        body:"A care-team follow-up date is due or past. Open CareBridge to review your record.",
-        tag:"carebridge-follow-up"
-      });
-      notified.add(key);
-      updated=true;
-    }
-    if(updated) localStorage.setItem(storageKey,JSON.stringify([...notified]));
+    const pending=due.filter(visit=>!notified.has(`${visit._id}:${visit.followUpDate?.slice(0,10)}`));
+    if(!pending.length) return;
+    pending.forEach(visit=>notified.add(`${visit._id}:${visit.followUpDate?.slice(0,10)}`));
+    localStorage.setItem(storageKey,JSON.stringify([...notified]));
+    new Notification("CareBridge follow-up reminder",{
+      body:"A care-team follow-up date is due or past. Open CareBridge to review your record.",
+      tag:"carebridge-follow-up"
+    });
   }
   useEffect(()=>{
     if(reminderPermission!=="granted") return;
@@ -126,9 +122,11 @@ export default function Home() {
     check();
     const interval=window.setInterval(check,60*60*1000);
     window.addEventListener("focus",check);
+    document.addEventListener("visibilitychange",check);
     return ()=>{
       window.clearInterval(interval);
       window.removeEventListener("focus",check);
+      document.removeEventListener("visibilitychange",check);
     };
   },[reminderPermission,visits]);
   async function enableReminders() {
@@ -140,7 +138,7 @@ export default function Home() {
       const permission=await Notification.requestPermission();
       setReminderPermission(permission);
       if(permission==="granted") {
-        notifyFollowUps(visits);
+        notifyFollowUps(visits,permission);
         setMessage("Browser reminders enabled. They are checked while CareBridge is open.");
       } else {
         setMessage("Notifications were not enabled. You can change this in your browser's site settings.");
