@@ -1,125 +1,237 @@
-# CareBridge — Continuity of Care (PS-01)
+# CareBridge
 
-A responsive browser-based healthcare continuity demo for Studio1 Buildathon 2026. It demonstrates patient-controlled visit history, Geniffy contextual memory, doctor handoff briefings, allergy conflict warnings and recently repeated-test alerts.
+**Continuity of Care — Studio1 Buildathon 2026 (PS-01)**
 
-> **Safety:** This is a student/demo starter, not a medical device or production-ready electronic health record. Use synthetic data only. Alerts are deliberately narrow illustrative rules, not a complete drug-interaction engine. Clinicians must independently verify records and decisions.
+A responsive, patient-controlled web application for organizing visit history and presenting relevant context when a patient moves between hospitals.
 
-## Features
+CareBridge combines structured visit records in MongoDB with a patient-isolated Geniffy memory space, while keeping clinically sensitive alerts clearly labeled as illustrative and requiring independent verification.
 
-- Account registration and sign-in with HTTP-only session cookies.
-- MongoDB visit records: hospital, date, reason, diagnosis, medicines, allergies, tests and notes.
-- One isolated Geniffy memory space per account (`patient_<userId>`).
-- Current-visit reason is required before requesting a Geniffy briefing.
-- Allergy and repeated-test alerts are checked from structured MongoDB records.
-- A care snapshot summarizes recorded visits, locations and allergy entries without treating them as verified or current.
-- Search visit history by hospital, reason, diagnosis, allergy, medicine or test.
-- A private visit-preparation checklist helps patients organize questions and records; its progress stays in the current browser session.
-- Print a patient-held care passport with a clear verification notice; no public sharing link is created.
-- Record and update follow-up dates and instructions provided by the care team, then mark reminders complete. Optional browser notifications flag due or overdue follow-ups while the dashboard is open; notification text does not include health details.
-- Automatically check recorded visits for illustrative allergy conflicts and recently repeated tests, with the checks visible on the dashboard.
-- Download the signed-in patient's visit history as a local JSON file for portability; the file contains sensitive health information and should be stored securely.
-- Delete individual visit records or delete the account and its Geniffy space.
-- English/Bengali interface toggle.
-- Synthetic two-hospital demo scenario: a recorded penicillin allergy, a later amoxicillin prescription, and a repeated CBC.
+> **Demo and safety notice:** CareBridge is a student buildathon prototype, not a medical device or production EHR. Use synthetic data only. The allergy and repeated-test checks are intentionally limited demo rules, not comprehensive clinical decision support.
 
-## Requirements
+## Table of Contents
 
-- Node.js 18+
-- MongoDB Atlas or local MongoDB
-- Geniffy API key (optional for local UI/database demo; required for contextual memory)
+- [Overview](#overview)
+- [Key Features](#key-features)
+- [Demo Scenario](#demo-scenario)
+- [How It Works](#how-it-works)
+- [Tech Stack](#tech-stack)
+- [Getting Started](#getting-started)
+- [Environment Variables](#environment-variables)
+- [Using the Application](#using-the-application)
+- [API Overview](#api-overview)
+- [Project Structure](#project-structure)
+- [Clinical and Deployment Limitations](#clinical-and-deployment-limitations)
+- [Documentation](#documentation)
 
-## Run locally
+## Overview
 
-1. Install dependencies:
+Patients frequently visit multiple hospitals, but diagnoses, medicines, allergies, tests and follow-up instructions become fragmented across locations. CareBridge provides one patient-owned dashboard that can:
 
-   ```bash
-   npm install
-   ```
+- record structured visit history;
+- retrieve contextual memory for a current visit reason;
+- display illustrative allergy and duplicate-test warnings;
+- prepare a patient-held care passport;
+- export or delete personal health records.
 
-2. Copy `.env.example` to `.env.local` and fill in values:
+MongoDB is the authoritative source of structured records. Geniffy supplies supplementary contextual memory and is optional for the local UI/database demo.
 
-   ```bash
-   cp .env.example .env.local
-   ```
+## Key Features
 
-   Set `MONGODB_URI` and a long random `JWT_SECRET`. Add `GENIFFY_API_KEY` to enable memory.
+### Patient health records
 
-3. Start the development server:
+- Register and sign in with HTTP-only, SameSite session cookies.
+- Add, view and delete structured visit records.
+- Record hospital, date, reason, diagnosis, medicines, allergies, tests and clinical notes.
+- Search visit history across hospitals and record fields.
 
-   ```bash
-   npm run dev
-   ```
+### Contextual handoff
 
-4. Open http://localhost:3000 and create a demo account.
+- Require a current visit reason before requesting a briefing.
+- Retrieve patient-isolated contextual history through Geniffy.
+- Present structured visits and a care snapshot alongside the contextual briefing.
+- Keep the MongoDB save path working even when Geniffy is unavailable.
 
-5. Choose **Load demo scenario** to insert synthetic records. Then enter a current visit reason and choose **Get patient briefing**.
-6. Review the care snapshot, search the visit history, try the preparation checklist, and use **Print care passport** or **Download records**.
-7. Add a follow-up date only when it was provided by the care team, then edit or mark that reminder complete from the follow-up panel.
+### Safety checks
 
-## Geniffy integration
+- Check the demo penicillin/allergy terms against recorded medicines.
+- Flag the same test within a configurable 30-day demonstration window.
+- Show clear warning text and explanations instead of presenting alerts as diagnoses.
 
-The Geniffy SDK is used only in server-side code in `src/lib/geniffy.ts`. The browser never receives the API key. Each authenticated patient is mapped to a separate memory space. The app calls `briefing({ cue })` before presenting contextual history and saves only structured, patient-entered visit facts after a visit is saved.
+### Patient utilities
 
-MongoDB remains the structured source of truth. Geniffy is supplementary context and may be unavailable without blocking the medical record save.
+- Maintain a private visit-preparation checklist in the current browser session.
+- Generate a printable care passport with a verification notice.
+- Download the signed-in patient's visit history as a local JSON file.
+- Add, edit and complete care follow-up reminders.
+- Display optional browser reminders for due or overdue follow-ups while the dashboard is open.
+- Switch between English and Bengali interface labels.
+- Delete individual visits or the account and associated Geniffy memory.
 
-Official references:
-- https://docs.geniffy.com/getting-started
-- https://docs.geniffy.com/recall/context
-- https://docs.geniffy.com/correct-and-forget
+## Demo Scenario
 
-## Demo flow
+The built-in scenario uses synthetic records across two hospitals:
 
-1. Register a test account.
-2. Load demo scenario.
-3. Observe the previous City Care Hospital visit with a Penicillin allergy.
-4. Observe the later Metro Multispeciality visit with an Amoxicillin prescription.
-5. Enter a current visit reason and request a briefing.
-6. Review the illustrative allergy conflict and repeated CBC warning.
+1. **City Care Hospital** records a penicillin allergy.
+2. **Metro Multispeciality** records an amoxicillin prescription.
+3. A recent complete blood count (CBC) is repeated within 30 days.
 
-The alert rules are intentionally small and must not be used for real prescribing.
+Create an account, choose **Load demo scenario**, enter a current visit reason and request a patient briefing. The app should expose both the allergy conflict and repeated-test warning for clinician verification.
 
-## Important implementation notes before real deployment
+These values are deliberately small, hard-coded demonstration rules and must not be used for real prescribing or clinical decisions.
 
-- Replace demo allergy matching with a clinically governed, maintained drug-allergy terminology and interaction service; validate false positives and negatives with qualified clinicians.
-- Add consent capture, revocation, audit trails, retention rules, access grants, emergency access policy and hospital identity verification.
-- Add rate limiting, CSRF protection appropriate to deployment, stronger password policy, email verification, password reset and security monitoring.
-- Add role-based clinician accounts and patient-approved sharing. This starter is patient-account only.
-- Add OCR only with explicit patient review and confirmation before saving extracted fields.
-- Add clinical review and legal/privacy/security assessment for the applicable jurisdiction.
-- Configure production secrets, HTTPS, database backups, monitoring and least-privilege access.
-- Account deletion attempts to erase the Geniffy space. If Geniffy is unavailable, verify erasure in the Geniffy console before treating deletion as fully complete.
+## How It Works
 
-## Project structure
+1. The browser authenticates through a signed, HTTP-only session cookie.
+2. API routes derive the internal user ID from the session.
+3. Visit queries and mutations are restricted to that user.
+4. A structured visit is validated and saved to MongoDB.
+5. A patient-confirmed summary is added to `patient_<userId>` in Geniffy.
+6. When briefing is requested, the current visit reason is passed to Geniffy as a cue.
+7. The response combines contextual memory, structured recent visits and deterministic demo alerts.
+
+```text
+Browser
+  |  HTTP-only session cookie
+  v
+Next.js route handlers
+  |                      |
+  v                      v
+MongoDB               Geniffy
+(source of truth)      (supplementary context)
+```
+
+## Tech Stack
+
+- **Framework:** Next.js 15 App Router
+- **Language:** React 19 + TypeScript
+- **Styling:** Tailwind CSS
+- **Database:** MongoDB + Mongoose
+- **Context memory:** Geniffy Node SDK
+- **Authentication:** jose + bcryptjs
+- **Validation:** Zod
+
+## Getting Started
+
+### Prerequisites
+
+- Node.js 18 or newer
+- MongoDB Atlas or a local MongoDB instance
+- A Geniffy API key only if contextual memory is required
+
+### Installation
+
+```bash
+npm install
+```
+
+Create a local environment file:
+
+```bash
+cp .env.example .env.local
+```
+
+Set the required MongoDB and session values described below, then start the development server:
+
+```bash
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000), create a demo account and load the synthetic scenario.
+
+### Available Scripts
+
+```bash
+npm run dev    # Start the Next.js development server
+npm run build  # Create a production build
+npm run start  # Run the production build
+npm run lint   # Run the configured Next.js lint task
+```
+
+## Environment Variables
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `MONGODB_URI` | Yes | MongoDB Atlas or local database connection string |
+| `JWT_SECRET` | Yes | Secret used to sign sessions; use a long random value of at least 32 characters |
+| `GENIFFY_API_KEY` | Optional for local demo | Enables patient-isolated contextual briefing and memory |
+| `OPENAI_API_KEY` | No | Reserved; the current implementation does not require it |
+
+Never commit `.env.local` or real credentials.
+
+## Using the Application
+
+1. Register a test account or sign in.
+2. Add a visit, or load the synthetic demo scenario.
+3. Review the care snapshot and visit history.
+4. Enter a current visit reason.
+5. Select **Get patient briefing**.
+6. Review the contextual summary and visible safety checks.
+7. Search history or prepare for a visit using the checklist.
+8. Print the care passport or download a JSON export when needed.
+9. Delete a visit or the account through the dashboard controls.
+
+Exported JSON may contain sensitive health information. Store it securely and share it only through approved channels.
+
+## API Overview
+
+All patient endpoints require the authenticated HTTP-only session cookie.
+
+| Method | Route | Purpose |
+| --- | --- | --- |
+| `POST` | `/api/auth/register` | Create a patient account |
+| `POST` | `/api/auth/login` | Start a session |
+| `POST` | `/api/auth/logout` | End a session |
+| `GET` | `/api/auth/me` | Read the authenticated account |
+| `GET` / `POST` | `/api/visits` | List or create the patient's visits |
+| `DELETE` | `/api/visits/:id` | Delete one patient-owned visit |
+| `POST` | `/api/briefing` | Retrieve a contextual briefing |
+| `POST` | `/api/demo/seed` | Load synthetic demo records |
+| `DELETE` | `/api/account` | Delete account data and attempt memory erasure |
+
+## Project Structure
 
 ```text
 src/
   app/
     api/                 Next.js route handlers
-    globals.css
-    layout.tsx
-    page.tsx             Responsive patient dashboard
+    globals.css          Shared responsive styles
+    layout.tsx           Root layout
+    page.tsx             Patient dashboard
   lib/
-    alerts.ts            Demo allergy and repeated-test checks
-    auth.ts              Signed HTTP-only session
+    alerts.ts            Demo allergy and repeated-test rules
+    auth.ts              Signed HTTP-only session handling
     db.ts                MongoDB connection
     geniffy.ts           Server-only Geniffy adapter
   models/
-    User.ts
-    Visit.ts
+    User.ts              Account model
+    Visit.ts             Structured visit model
+
+PRD.md                   Product requirements
+DESIGN.md                Product and visual specification
+ARCHITECTURE.md          Architecture and security notes
 ```
 
-## Environment variables
+## Clinical and Deployment Limitations
 
-| Variable | Required | Purpose |
-|---|---:|---|
-| `MONGODB_URI` | Yes | MongoDB connection |
-| `JWT_SECRET` | Yes | Session signing secret |
-| `GENIFFY_API_KEY` | Optional for local demo | Server-side Geniffy key |
-| `OPENAI_API_KEY` | Not currently used | Reserved for a future reviewed summarization provider |
+Before any real-world use, the project requires clinical governance and production hardening:
 
-## Limitations
+- replace the demo allergy matcher with maintained clinical terminology and a clinically governed interaction service;
+- validate alert accuracy and false positives with qualified clinicians;
+- add consent, revocation, audit logs, retention and access-grant workflows;
+- add clinician identity and role management, hospital verification and patient-approved sharing;
+- add CSRF protection, rate limiting, stronger password/reset and verification flows, and security monitoring;
+- add encryption, backup, disaster recovery and retention controls appropriate to the jurisdiction;
+- conduct privacy, legal, clinical and security reviews;
+- configure HTTPS and production secret management;
+- verify Geniffy erasure directly if account deletion returns while the external service is unavailable.
 
-- The current summary is a Geniffy briefing plus structured records, not a generated clinical assessment.
-- Prescription-photo OCR and voice capture are not implemented in this first runnable scaffold.
-- The demo scenario uses deliberately synthetic facts and hard-coded illustrative alert terms.
-- Hospital-to-hospital access is not implemented; the demo shows the patient account's unified history. Add a consent grant and clinician role workflow before multi-hospital deployment.
+This scaffold does not implement prescription OCR, voice capture, hospital-to-hospital clinician access or comprehensive clinical decision support.
+
+## Documentation
+
+- [Product Requirements](PRD.md)
+- [Design Specification](DESIGN.md)
+- [Architecture](ARCHITECTURE.md)
+- [Geniffy Getting Started](https://docs.geniffy.com/getting-started)
+- [Geniffy Recall Context](https://docs.geniffy.com/recall/context)
+- [Geniffy Correct and Forget](https://docs.geniffy.com/correct-and-forget)
