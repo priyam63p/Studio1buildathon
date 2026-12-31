@@ -15,3 +15,5 @@ const VisitSchema = new Schema({
 }, { timestamps: true });
 VisitSchema.index({ userId: 1, visitDate: -1 });
 export default models.Visit || model("Visit", VisitSchema);
+
+//this is for test branch
